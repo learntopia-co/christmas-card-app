@@ -1,9 +1,9 @@
 import classicBg from './assets/bg/classic.jpg';
-import midnightBg from './assets/bg/midnight.jpg';
 import cozyBg from './assets/bg/cozy.jpg';
+import sageBg from './assets/bg/sage.jpg';
 import emeraldBg from './assets/bg/emerald.jpg';
 
-export type ThemeId = 'classic' | 'midnight' | 'cozy' | 'emerald';
+export type ThemeId = 'classic' | 'cozy' | 'sage' | 'emerald';
 export type LayoutId = 'classic' | 'polaroid';
 
 export interface CardTheme {
@@ -30,6 +30,8 @@ export interface CardTheme {
   paper: string;
   /** 폴라로이드 안 글자 */
   paperInk: string;
+  /** 폴라로이드 마스킹 테이프 */
+  tape: string;
   /** 테마 선택 카드용 대표색 */
   swatch: [string, string];
 }
@@ -50,24 +52,8 @@ export const THEMES: CardTheme[] = [
     ring: '#EACB8B',
     paper: '#FBF4E6',
     paperInk: '#6B4A2B',
+    tape: '#F2E3C4',
     swatch: ['#5E0B18', '#E4C07C'],
-  },
-  {
-    id: 'midnight',
-    name: '스노우 미드나잇',
-    mood: '눈 내리는 밤 · 달빛',
-    background: midnightBg,
-    layout: 'classic',
-    fallback: '#0b1a34',
-    ink: '#F5F9FF',
-    body: '#DCE8FB',
-    caption: '#B9CDEE',
-    accent: '#D6E5FA',
-    scrim: '#050D20',
-    ring: '#E4EEFC',
-    paper: '#F4F8FF',
-    paperInk: '#3E5474',
-    swatch: ['#0E2244', '#D6E5FA'],
   },
   {
     id: 'cozy',
@@ -84,7 +70,26 @@ export const THEMES: CardTheme[] = [
     ring: '#D8C3A2',
     paper: '#FFFDF8',
     paperInk: '#7A5A3A',
+    tape: '#F2E3C4',
     swatch: ['#F3E9D6', '#BE8E58'],
+  },
+  {
+    id: 'sage',
+    name: '세이지 민트 폴라로이드',
+    mood: '세이지 그린 종이 · 필름 감성',
+    background: sageBg,
+    layout: 'polaroid',
+    fallback: '#E7EDDF',
+    ink: '#33452F',
+    body: '#465741',
+    caption: '#5F7A55',
+    accent: '#8CA37A',
+    scrim: '#F7FAF0',
+    ring: '#CBD8BC',
+    paper: '#FDFCF6',
+    paperInk: '#4E6246',
+    tape: '#EFE4C9',
+    swatch: ['#E7EDDF', '#8CA37A'],
   },
   {
     id: 'emerald',
@@ -101,6 +106,7 @@ export const THEMES: CardTheme[] = [
     ring: '#E6D3A2',
     paper: '#FAF6EA',
     paperInk: '#4F4230',
+    tape: '#F2E3C4',
     swatch: ['#0C2B1F', '#DEC791'],
   },
 ];

@@ -2,7 +2,10 @@ import type { CardTheme } from './themes';
 
 export const CARD_W = 1080;
 export const CARD_H = 1350;
-export const PHOTO_R = 172;
+/** 클래식 레이아웃 사진 프레임 반지름 (기존 172의 약 1.2배) */
+export const CLASSIC_PHOTO_R = 206;
+/** 폴라로이드 레이아웃 사진 프레임 반지름 (카드 폭 560 - 여백 34×2) */
+export const POLAROID_PHOTO_R = 246;
 
 const KOREAN = '"Gowun Batang", "Apple SD Gothic Neo", "Noto Serif KR", serif';
 const LATIN = '"Cormorant Garamond", "Times New Roman", serif';
@@ -85,7 +88,7 @@ export interface PhotoGeometry {
 export function photoGeometry(
   img: { width: number; height: number },
   zoom: number,
-  radius = PHOTO_R,
+  radius = CLASSIC_PHOTO_R,
 ): PhotoGeometry {
   const base = Math.max((radius * 2) / img.width, (radius * 2) / img.height);
   const scale = base * zoom;
@@ -350,49 +353,6 @@ function drawSparkle(
   ctx.restore();
 }
 
-function drawSnowflake(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  r: number,
-  color: string,
-  alpha = 1,
-): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.strokeStyle = rgba(color, alpha);
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 2.2;
-  for (let i = 0; i < 6; i += 1) {
-    ctx.save();
-    ctx.rotate((i * Math.PI) / 3);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, -r);
-    ctx.stroke();
-    // 가지
-    const b1 = -r * 0.48;
-    const b2 = -r * 0.74;
-    const arm = r * 0.22;
-    ctx.beginPath();
-    ctx.moveTo(0, b1);
-    ctx.lineTo(arm * 0.9, b1 - arm * 0.7);
-    ctx.moveTo(0, b1);
-    ctx.lineTo(-arm * 0.9, b1 - arm * 0.7);
-    ctx.moveTo(0, b2);
-    ctx.lineTo(arm * 0.65, b2 - arm * 0.5);
-    ctx.moveTo(0, b2);
-    ctx.lineTo(-arm * 0.65, b2 - arm * 0.5);
-    ctx.stroke();
-    ctx.restore();
-  }
-  ctx.fillStyle = rgba(color, alpha);
-  ctx.beginPath();
-  ctx.arc(0, 0, 3.4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
 function drawMotif(
   ctx: CanvasRenderingContext2D,
   theme: CardTheme,
@@ -419,13 +379,9 @@ function drawMotif(
   ctx.arc(cx, cy, r * 0.86, 0, Math.PI * 2);
   ctx.stroke();
 
-  if (theme.id === 'midnight') {
-    drawSnowflake(ctx, cx, cy, r * 0.52, theme.accent, 0.95);
-  } else {
-    drawSparkle(ctx, cx, cy, r * 0.56, theme.accent, 0.95);
-    drawSparkle(ctx, cx + r * 0.62, cy - r * 0.42, r * 0.14, theme.accent, 0.7);
-    drawSparkle(ctx, cx - r * 0.58, cy + r * 0.5, r * 0.1, theme.accent, 0.6);
-  }
+  drawSparkle(ctx, cx, cy, r * 0.56, theme.accent, 0.95);
+  drawSparkle(ctx, cx + r * 0.62, cy - r * 0.42, r * 0.14, theme.accent, 0.7);
+  drawSparkle(ctx, cx - r * 0.58, cy + r * 0.5, r * 0.1, theme.accent, 0.6);
   drawDiamond(ctx, cx, cy - r, 4, rgba(theme.accent, 0.85));
   drawDiamond(ctx, cx, cy + r, 4, rgba(theme.accent, 0.85));
   drawDiamond(ctx, cx - r, cy, 4, rgba(theme.accent, 0.85));
@@ -443,7 +399,7 @@ function drawPhotoCircle(
   offsetX: number,
   offsetY: number,
 ): void {
-  const geo = photoGeometry(img, zoom);
+  const geo = photoGeometry(img, zoom, CLASSIC_PHOTO_R);
   const dx = clamp(offsetX, -geo.maxX, geo.maxX);
   const dy = clamp(offsetY, -geo.maxY, geo.maxY);
 
@@ -455,14 +411,14 @@ function drawPhotoCircle(
   ctx.shadowOffsetY = 14;
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
   ctx.beginPath();
-  ctx.arc(cx, cy, PHOTO_R + 4, 0, Math.PI * 2);
+  ctx.arc(cx, cy, CLASSIC_PHOTO_R + 4, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
   // 사진
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, cy, PHOTO_R, 0, Math.PI * 2);
+  ctx.arc(cx, cy, CLASSIC_PHOTO_R, 0, Math.PI * 2);
   ctx.clip();
   ctx.drawImage(
     img,
@@ -472,24 +428,29 @@ function drawPhotoCircle(
     geo.dh,
   );
   // 사진 위 은은한 광
-  const sheen = ctx.createLinearGradient(cx, cy - PHOTO_R, cx, cy + PHOTO_R);
+  const sheen = ctx.createLinearGradient(cx, cy - CLASSIC_PHOTO_R, cx, cy + CLASSIC_PHOTO_R);
   sheen.addColorStop(0, 'rgba(255,255,255,0.14)');
   sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
   sheen.addColorStop(1, 'rgba(0,0,0,0.18)');
   ctx.fillStyle = sheen;
-  ctx.fillRect(cx - PHOTO_R, cy - PHOTO_R, PHOTO_R * 2, PHOTO_R * 2);
+  ctx.fillRect(
+    cx - CLASSIC_PHOTO_R,
+    cy - CLASSIC_PHOTO_R,
+    CLASSIC_PHOTO_R * 2,
+    CLASSIC_PHOTO_R * 2,
+  );
   ctx.restore();
 
   // 링
   ctx.strokeStyle = rgba(theme.ring, 0.95);
   ctx.lineWidth = 8;
   ctx.beginPath();
-  ctx.arc(cx, cy, PHOTO_R + 8, 0, Math.PI * 2);
+  ctx.arc(cx, cy, CLASSIC_PHOTO_R + 8, 0, Math.PI * 2);
   ctx.stroke();
   ctx.strokeStyle = rgba(theme.ring, 0.45);
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.arc(cx, cy, PHOTO_R + 20, 0, Math.PI * 2);
+  ctx.arc(cx, cy, CLASSIC_PHOTO_R + 20, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 }
@@ -527,7 +488,7 @@ function paintScrim(ctx: CanvasRenderingContext2D, theme: CardTheme): void {
 }
 
 function paintFrame(ctx: CanvasRenderingContext2D, theme: CardTheme): void {
-  const strong = theme.id === 'cozy' ? 0.35 : 0.42;
+  const strong = theme.layout === 'polaroid' ? 0.35 : 0.42;
   const inset = 46;
   ctx.save();
   ctx.strokeStyle = rgba(theme.accent, strong);
@@ -714,21 +675,21 @@ function renderClassic(ctx: CanvasRenderingContext2D, input: RenderInput): void 
   if (hasName) drawCaptionBlock(ctx, theme);
 
   if (hasPhoto && photo) {
-    drawPhotoCircle(ctx, photo, theme, CARD_W / 2, 566, input.zoom, input.offsetX, input.offsetY);
+    drawPhotoCircle(ctx, photo, theme, CARD_W / 2, 540, input.zoom, input.offsetX, input.offsetY);
     const messageSizes = [31, 29, 27, 25];
 
     if (hasName) {
-      fitCentered(ctx, name, 848, {
+      fitCentered(ctx, name, 866, {
         size: 80,
         minSize: 40,
         weight: 700,
         family: KOREAN,
         color: theme.ink,
       });
-      drawRule(ctx, CARD_W / 2, 902, 215, theme.accent, 0.9);
-      drawMessage(ctx, theme, input.message, 958, 4, messageSizes);
+      drawRule(ctx, CARD_W / 2, 918, 215, theme.accent, 0.9);
+      drawMessage(ctx, theme, input.message, 972, 4, messageSizes);
     } else {
-      fitCentered(ctx, 'Merry Christmas', 848, {
+      fitCentered(ctx, 'Merry Christmas', 866, {
         size: 92,
         minSize: 52,
         weight: 500,
@@ -738,9 +699,9 @@ function renderClassic(ctx: CanvasRenderingContext2D, input: RenderInput): void 
       });
       ctx.fillStyle = rgba(theme.caption, 0.75);
       ctx.font = `500 21px ${LATIN}`;
-      drawTracked(ctx, '2026', CARD_W / 2, 900, 6);
-      drawRule(ctx, CARD_W / 2, 946, 200, theme.accent, 0.9);
-      drawMessage(ctx, theme, input.message, 1002, 4, messageSizes);
+      drawTracked(ctx, '2026', CARD_W / 2, 916, 6);
+      drawRule(ctx, CARD_W / 2, 956, 200, theme.accent, 0.9);
+      drawMessage(ctx, theme, input.message, 1010, 4, messageSizes);
     }
     drawFromLine(ctx, theme, input.from, 1224);
     return;
@@ -782,7 +743,7 @@ function drawPolaroidCard(
   ctx.restore();
 
   // 사진
-  const geo = photoGeometry(photo, zoom, photoSize / 2);
+  const geo = photoGeometry(photo, zoom, POLAROID_PHOTO_R);
   const px = -photoSize / 2;
   const py = -cardH / 2 + pad;
   ctx.save();
@@ -817,14 +778,14 @@ function drawPolaroidCard(
   // 마스킹 테이프 (종이 위쪽 모서리)
   ctx.save();
   ctx.globalAlpha = 0.55;
-  ctx.fillStyle = '#F2E3C4';
+  ctx.fillStyle = theme.tape;
   ctx.translate(-cardW / 2 + 92, -cardH / 2 + 2);
   ctx.rotate((-32 * Math.PI) / 180);
   ctx.fillRect(-56, -20, 112, 40);
   ctx.restore();
   ctx.save();
   ctx.globalAlpha = 0.5;
-  ctx.fillStyle = '#F2E3C4';
+  ctx.fillStyle = theme.tape;
   ctx.translate(cardW / 2 - 92, -cardH / 2 + 2);
   ctx.rotate((30 * Math.PI) / 180);
   ctx.fillRect(-56, -20, 112, 40);

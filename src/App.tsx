@@ -3,6 +3,8 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import {
   CARD_H,
   CARD_W,
+  CLASSIC_PHOTO_R,
+  POLAROID_PHOTO_R,
   photoGeometry,
   renderCard,
 } from './cardRenderer';
@@ -251,7 +253,11 @@ export default function App() {
     if (!drag || !photo) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const scale = CARD_W / rect.width;
-    const geo = photoGeometry(photo.img, zoom, theme.layout === 'polaroid' ? 246 : 172);
+    const geo = photoGeometry(
+      photo.img,
+      zoom,
+      theme.layout === 'polaroid' ? POLAROID_PHOTO_R : CLASSIC_PHOTO_R,
+    );
     const nextX = clamp(drag.ox + (event.clientX - drag.x) * scale, -geo.maxX, geo.maxX);
     const nextY = clamp(drag.oy + (event.clientY - drag.y) * scale, -geo.maxY, geo.maxY);
     setOffset({ x: nextX, y: nextY });
