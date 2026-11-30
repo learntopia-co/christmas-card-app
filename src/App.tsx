@@ -44,6 +44,9 @@ type PhotoState = {
 
 type Toast = { id: number; text: string };
 
+/** 'PNG 생성'으로 만들어진 결과 이미지(보기 모달에서 사용) */
+type PngPreview = { dataUrl: string; fileName: string };
+
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
 }
@@ -95,7 +98,7 @@ const SNOWFLAKES = Array.from({ length: 36 }, (_, i) => {
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const [themeId, setThemeId] = useState<ThemeId>('classic');
+  const [themeId, setThemeId] = useState<ThemeId>('cozy');
   const [name, setName] = useState('');
   const [from, setFrom] = useState('');
   const [message, setMessage] = useState(PRESETS[0].text);
@@ -107,6 +110,8 @@ export default function App() {
   const [fontsReady, setFontsReady] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const [busy, setBusy] = useState(false);
+  const [png, setPng] = useState<PngPreview | null>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
 
   const theme = useMemo(
     () => THEMES.find((t) => t.id === themeId) ?? THEMES[0],
@@ -173,6 +178,45 @@ export default function App() {
   useEffect(() => () => {
     if (photo) URL.revokeObjectURL(photo.url);
   }, [photo]);
+
+  /* 카드 내용이 바뀌면 이전에 만든 PNG는 버린다(옛날 이미지가 열리지 않도록) */
+  const cardSignature = useMemo(
+    () =>
+      JSON.stringify({
+        theme: theme.id,
+        name,
+        from,
+        message,
+        photo: photo?.url ?? null,
+        zoom,
+        offsetX: offset.x,
+        offsetY: offset.y,
+      }),
+    [theme.id, name, from, message, photo, zoom, offset],
+  );
+  const lastSignature = useRef(cardSignature);
+
+  useEffect(() => {
+    if (lastSignature.current === cardSignature) return;
+    lastSignature.current = cardSignature;
+    setPng(null);
+    setViewerOpen(false);
+  }, [cardSignature]);
+
+  /* 보기 모달: ESC 닫기 + 뒤 배경 스크롤 잠금 */
+  useEffect(() => {
+    if (!viewerOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setViewerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [viewerOpen]);
 
   /* ---------------------------------------------------------------- */
   /* 사진                                                              */
@@ -302,7 +346,31 @@ export default function App() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
-  const handleDownload = async () => {
+  /* PNG 생성: 파일 저장과 함께 '보기'에서 쓸 미리보기를 만든다 */
+  const handleGenerate = async () => {
+    setBusy(true);
+    try {
+      const canvas = canvasRef.current;
+      if (!canvas) {
+        showToast('이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      const dataUrl = canvas.toDataURL('image/png');
+      const blob = await canvasToBlob();
+      if (!blob) {
+        showToast('이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      setPng({ dataUrl, fileName: safeFileName });
+      downloadBlob(blob);
+      showToast('PNG를 만들었어요. ‘보기’를 눌러 확인해 보세요.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /* 모달의 '파일로 다시 저장' */
+  const handleSaveAgain = async () => {
     setBusy(true);
     try {
       const blob = await canvasToBlob();
@@ -311,7 +379,7 @@ export default function App() {
         return;
       }
       downloadBlob(blob);
-      showToast('카드를 PNG 파일로 저장했어요.');
+      showToast('PNG 파일을 다시 저장했어요. 저장되지 않으면 이미지를 길게 눌러 저장해 주세요.');
     } finally {
       setBusy(false);
     }
@@ -581,8 +649,16 @@ export default function App() {
           </div>
 
           <div className="stage-actions">
-            <button type="button" className="btn primary" onClick={handleDownload} disabled={busy}>
-              PNG로 저장
+            <button type="button" className="btn primary" onClick={handleGenerate} disabled={busy}>
+              PNG 생성
+            </button>
+            <button
+              type="button"
+              className={`btn ghost view-btn${png ? ' is-ready' : ''}`}
+              onClick={() => setViewerOpen(true)}
+              disabled={!png || busy}
+            >
+              보기
             </button>
             <button type="button" className="btn ghost" onClick={handleShare} disabled={busy}>
               공유하기
@@ -591,6 +667,15 @@ export default function App() {
           <p className="stage-hint">
             1080 × 1350 고해상도 PNG · 인스타그램 스토리 비율(4:5)에 잘 맞아요.
           </p>
+          {png ? (
+            <p className="stage-hint stage-hint-ready">
+              PNG 준비 완료 · <b>보기</b>를 눌러 확인한 뒤 이미지를 길게 눌러 저장할 수 있어요.
+            </p>
+          ) : (
+            <p className="stage-hint stage-hint-tip">
+              <b>PNG 생성</b>을 누른 뒤 <b>보기</b>에서 실제 이미지를 확인할 수 있어요.
+            </p>
+          )}
         </section>
       </main>
 
@@ -599,6 +684,42 @@ export default function App() {
         <span className="dot" aria-hidden="true">•</span>
         <span>모든 이미지는 내 브라우저 안에서만 만들어져요.</span>
       </footer>
+
+      {viewerOpen && png && (
+        <div
+          className="png-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="만든 카드 PNG 미리보기"
+          onClick={() => setViewerOpen(false)}
+        >
+          <div className="png-modal-panel" onClick={(event) => event.stopPropagation()}>
+            <div className="png-modal-head">
+              <span className="png-modal-title">만든 카드 확인</span>
+              <button
+                type="button"
+                className="png-modal-close"
+                onClick={() => setViewerOpen(false)}
+                aria-label="닫기"
+              >
+                ×
+              </button>
+            </div>
+            <p className="png-save-tip">이미지를 길게 눌러서 저장하세요:)</p>
+            <div className="png-modal-body">
+              <img className="png-preview" src={png.dataUrl} alt="만든 성탄절 카드 PNG 이미지" />
+            </div>
+            <div className="png-modal-actions">
+              <button type="button" className="btn ghost" onClick={handleSaveAgain} disabled={busy}>
+                파일로 다시 저장
+              </button>
+              <button type="button" className="btn primary" onClick={() => setViewerOpen(false)}>
+                닫기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div key={toast.id} className="toast" role="status">

@@ -629,6 +629,161 @@ textarea:focus {
   background: rgba(255, 255, 255, 0.16);
 }
 
+.btn.view-btn.is-ready {
+  color: #f6e3ba;
+  border-color: rgba(227, 192, 127, 0.65);
+  background: rgba(227, 192, 127, 0.14);
+}
+
+.btn.view-btn.is-ready:hover:not(:disabled) {
+  background: rgba(227, 192, 127, 0.24);
+  border-color: rgba(227, 192, 127, 0.85);
+}
+
+.stage-hint-ready {
+  color: rgba(240, 220, 180, 0.78);
+}
+
+.stage-hint b {
+  color: rgba(247, 226, 184, 0.95);
+  font-weight: 700;
+}
+
+.stage-hint-ready + .stage-hint,
+.stage-hint-tip {
+  margin-top: -8px;
+}
+
+/* ---------------- PNG 미리보기 모달 ---------------- */
+
+.png-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 7, 12, 0.82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: png-modal-in 0.18s ease-out;
+}
+
+@keyframes png-modal-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.png-modal-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  padding: 16px 16px 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, #141b25 0%, #0d131b 100%);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.95);
+  overflow: hidden;
+}
+
+.png-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.png-modal-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f4efe4;
+}
+
+.png-modal-close {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.png-modal-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.png-save-tip {
+  margin: 0;
+  padding: 10px 14px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #2a1c07;
+  background: linear-gradient(180deg, #f7e3b6 0%, #e9c98a 100%);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px -16px rgba(227, 192, 127, 0.9);
+  word-break: keep-all;
+}
+
+.png-modal-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+/* 모바일·인앱 브라우저에서 '길게 눌러 저장'이 동작하도록 실제 <img>로 표시 */
+.png-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  max-height: 62dvh;
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #0a0e14;
+  box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.9);
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
+.png-modal-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.png-modal-actions .btn {
+  padding: 12px 14px;
+  font-size: 13.5px;
+}
+
 .stage-hint {
   margin: 0;
   text-align: center;
@@ -740,6 +895,30 @@ textarea:focus {
   .btn {
     padding: 13px 14px;
     font-size: 14px;
+  }
+
+  .stage-actions {
+    gap: 8px;
+  }
+
+  .stage-actions .btn {
+    padding: 13px 10px;
+    font-size: 13.5px;
+    border-radius: 12px;
+  }
+
+  .png-modal {
+    padding: 12px;
+  }
+
+  .png-modal-panel {
+    padding: 14px 14px 12px;
+    border-radius: 18px;
+  }
+
+  .png-preview {
+    max-height: 54vh;
+    max-height: 54dvh;
   }
 
   .site-footer {

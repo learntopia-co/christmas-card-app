@@ -36,25 +36,8 @@ export interface CardTheme {
   swatch: [string, string];
 }
 
+/* 테마 노출 순서: 2×2 그리드 상단에 폴라로이드 2종, 하단에 클래식 2종 */
 export const THEMES: CardTheme[] = [
-  {
-    id: 'classic',
-    name: '클래식 레드 & 골드',
-    mood: '벨벳 레드 · 금박 장식',
-    background: classicBg,
-    layout: 'classic',
-    fallback: '#4b0b16',
-    ink: '#F7E4BA',
-    body: '#EBD8B6',
-    caption: '#D8B071',
-    accent: '#E4C07C',
-    scrim: '#2C040C',
-    ring: '#EACB8B',
-    paper: '#FBF4E6',
-    paperInk: '#6B4A2B',
-    tape: '#F2E3C4',
-    swatch: ['#5E0B18', '#E4C07C'],
-  },
   {
     id: 'cozy',
     name: '코지 크림 폴라로이드',
@@ -90,6 +73,24 @@ export const THEMES: CardTheme[] = [
     paperInk: '#4E6246',
     tape: '#EFE4C9',
     swatch: ['#E7EDDF', '#8CA37A'],
+  },
+  {
+    id: 'classic',
+    name: '클래식 레드 & 골드',
+    mood: '벨벳 레드 · 금박 장식',
+    background: classicBg,
+    layout: 'classic',
+    fallback: '#4b0b16',
+    ink: '#F7E4BA',
+    body: '#EBD8B6',
+    caption: '#D8B071',
+    accent: '#E4C07C',
+    scrim: '#2C040C',
+    ring: '#EACB8B',
+    paper: '#FBF4E6',
+    paperInk: '#6B4A2B',
+    tape: '#F2E3C4',
+    swatch: ['#5E0B18', '#E4C07C'],
   },
   {
     id: 'emerald',
