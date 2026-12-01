@@ -849,18 +849,19 @@ function drawPolaroidCard(
   ctx.font = `italic 500 32px ${LATIN}`;
   drawTracked(ctx, caption, 0, capY, 1);
 
-  // 마스킹 테이프 (종이 위쪽 모서리)
+  // 마스킹 테이프 (종이 위쪽 모서리) — 좁은 세로형 카드에서도 서로 겹치지 않도록 위치를 보정
+  const tapeX = clamp(cardW / 2 - 92, 58, cardW / 2 - 20);
   ctx.save();
   ctx.globalAlpha = 0.55;
   ctx.fillStyle = theme.tape;
-  ctx.translate(-cardW / 2 + 92, -cardH / 2 + 2);
+  ctx.translate(-tapeX, -cardH / 2 + 2);
   ctx.rotate((-32 * Math.PI) / 180);
   ctx.fillRect(-56, -20, 112, 40);
   ctx.restore();
   ctx.save();
   ctx.globalAlpha = 0.5;
   ctx.fillStyle = theme.tape;
-  ctx.translate(cardW / 2 - 92, -cardH / 2 + 2);
+  ctx.translate(tapeX, -cardH / 2 + 2);
   ctx.rotate((30 * Math.PI) / 180);
   ctx.fillRect(-56, -20, 112, 40);
   ctx.restore();
