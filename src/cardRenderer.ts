@@ -1,11 +1,7 @@
-import type { CardTheme } from './themes';
+import type { CardTheme, LayoutId } from './themes';
 
 export const CARD_W = 1080;
 export const CARD_H = 1350;
-/** 클래식 레이아웃 사진 프레임 반지름 (기존 172의 약 1.2배) */
-export const CLASSIC_PHOTO_R = 206;
-/** 폴라로이드 레이아웃 사진 프레임 반지름 (카드 폭 560 - 여백 34×2) */
-export const POLAROID_PHOTO_R = 246;
 
 const KOREAN = '"Gowun Batang", "Apple SD Gothic Neo", "Noto Serif KR", serif';
 const LATIN = '"Cormorant Garamond", "Times New Roman", serif';
@@ -77,6 +73,69 @@ function roundRectPath(
   ctx.closePath();
 }
 
+/* ------------------------------------------------------------------ */
+/* 사진 프레임 (원본 비율에 맞춰 크기가 변하는 바운딩 박스)             */
+/* ------------------------------------------------------------------ */
+
+export interface FrameBox {
+  maxW: number;
+  maxH: number;
+}
+
+/**
+ * 클래식 레이아웃 액자가 들어갈 수 있는 최대 크기.
+ * 위: 상단 캡션(MERRY CHRISTMAS · 2026, y≈196) 아래 / 아래: 이름(기준선 866) 위.
+ */
+export const CLASSIC_FRAME_BOX: FrameBox = { maxW: 660, maxH: 490 };
+/** 클래식 액자 중심 y (카드 상단 캡션과 이름 사이의 중앙) */
+export const CLASSIC_FRAME_CY = 515;
+
+/** 폴라로이드 사진 창 최대 크기 (가로형은 종이가 조금 더 넓어진다) */
+export const POLAROID_FRAME_BOX: FrameBox = { maxW: 600, maxH: 500 };
+/** 폴라로이드 종이 여백 */
+export const POLAROID_PAD = 34;
+/** 폴라로이드 아래쪽 캡션 영역 높이 */
+export const POLAROID_CAP_H = 92;
+/** 폴라로이드 종이 카드가 놓이는 세로 구간 (위: 상단 캡션 아래, 아래: 이름 위) */
+export const POLAROID_TOP = 196;
+export const POLAROID_BOTTOM = 848;
+
+export interface PhotoFrame {
+  w: number;
+  h: number;
+}
+
+/**
+ * 사진 원본 비율을 그대로 유지한 채 바운딩 박스 안에 꼭 맞는 사진 창 크기를 구한다.
+ * 한쪽 변이 박스에 닿으면 나머지 변은 비율에 따라 줄어들므로, 아주 긴 파노라마나
+ * 세로 스크린샷도 잘리거나 카드 레이아웃을 밀어내지 않는다.
+ */
+export function fitPhotoFrame(imgW: number, imgH: number, box: FrameBox): PhotoFrame {
+  const safeW = imgW > 0 ? imgW : 1;
+  const safeH = imgH > 0 ? imgH : 1;
+  const ratio = safeW / safeH;
+  let w = Math.min(box.maxW, box.maxH * ratio);
+  let h = w / ratio;
+  // 부동소수 오차로 박스를 넘지 않도록 한 번 더 맞춘다
+  if (h > box.maxH) {
+    h = box.maxH;
+    w = h * ratio;
+  }
+  return { w: Math.round(w * 100) / 100, h: Math.round(h * 100) / 100 };
+}
+
+/** 레이아웃별 사진 창 크기 (사진이 없으면 정방형) */
+export function photoFrameSize(
+  layout: LayoutId,
+  img: { width: number; height: number },
+): PhotoFrame {
+  return fitPhotoFrame(
+    img.width,
+    img.height,
+    layout === 'polaroid' ? POLAROID_FRAME_BOX : CLASSIC_FRAME_BOX,
+  );
+}
+
 export interface PhotoGeometry {
   dw: number;
   dh: number;
@@ -84,21 +143,25 @@ export interface PhotoGeometry {
   maxY: number;
 }
 
-/** 사진 확대/이동 시 실제로 움직일 수 있는 범위 (px) */
+/**
+ * 사진 확대/이동 시 실제로 움직일 수 있는 범위 (px).
+ * 사진 창은 원본 비율과 같게 만들어지므로 zoom = 1 이면 사진이 창에 꼭 맞아
+ * maxX·maxY 가 0 이 되고, 확대했을 때만 끌어서 위치를 옮길 수 있다.
+ */
 export function photoGeometry(
   img: { width: number; height: number },
   zoom: number,
-  radius = CLASSIC_PHOTO_R,
+  frameW: number,
+  frameH: number,
 ): PhotoGeometry {
-  const base = Math.max((radius * 2) / img.width, (radius * 2) / img.height);
-  const scale = base * zoom;
+  const scale = Math.max(frameW / img.width, frameH / img.height) * zoom;
   const dw = img.width * scale;
   const dh = img.height * scale;
   return {
     dw,
     dh,
-    maxX: Math.max(0, (dw - radius * 2) / 2),
-    maxY: Math.max(0, (dh - radius * 2) / 2),
+    maxX: Math.max(0, (dw - frameW) / 2),
+    maxY: Math.max(0, (dh - frameH) / 2),
   };
 }
 
@@ -389,68 +452,65 @@ function drawMotif(
   ctx.restore();
 }
 
-function drawPhotoCircle(
+function drawPhotoFrame(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
   theme: CardTheme,
+  frame: PhotoFrame,
   cx: number,
   cy: number,
   zoom: number,
   offsetX: number,
   offsetY: number,
 ): void {
-  const geo = photoGeometry(img, zoom, CLASSIC_PHOTO_R);
+  const geo = photoGeometry(img, zoom, frame.w, frame.h);
   const dx = clamp(offsetX, -geo.maxX, geo.maxX);
   const dy = clamp(offsetY, -geo.maxY, geo.maxY);
+  const x = cx - frame.w / 2;
+  const y = cy - frame.h / 2;
+  const radius = clamp(Math.min(frame.w, frame.h) * 0.11, 24, 64);
 
   ctx.save();
   // 그림자
   ctx.save();
   ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
-  ctx.shadowBlur = 38;
-  ctx.shadowOffsetY = 14;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.beginPath();
-  ctx.arc(cx, cy, CLASSIC_PHOTO_R + 4, 0, Math.PI * 2);
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 16;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+  roundRectPath(ctx, x, y, frame.w, frame.h, radius);
   ctx.fill();
   ctx.restore();
 
-  // 사진
+  // 사진 (zoom = 1 이면 잘리지 않고 전체가 들어간다)
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, CLASSIC_PHOTO_R, 0, Math.PI * 2);
+  roundRectPath(ctx, x, y, frame.w, frame.h, radius);
   ctx.clip();
   ctx.drawImage(
     img,
-    cx - geo.dw / 2 + dx,
-    cy - geo.dh / 2 + dy,
+    x + frame.w / 2 - geo.dw / 2 + dx,
+    y + frame.h / 2 - geo.dh / 2 + dy,
     geo.dw,
     geo.dh,
   );
   // 사진 위 은은한 광
-  const sheen = ctx.createLinearGradient(cx, cy - CLASSIC_PHOTO_R, cx, cy + CLASSIC_PHOTO_R);
-  sheen.addColorStop(0, 'rgba(255,255,255,0.14)');
-  sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
-  sheen.addColorStop(1, 'rgba(0,0,0,0.18)');
+  const sheen = ctx.createLinearGradient(x, y, x, y + frame.h);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+  sheen.addColorStop(0.42, 'rgba(255,255,255,0)');
+  sheen.addColorStop(1, 'rgba(0,0,0,0.2)');
   ctx.fillStyle = sheen;
-  ctx.fillRect(
-    cx - CLASSIC_PHOTO_R,
-    cy - CLASSIC_PHOTO_R,
-    CLASSIC_PHOTO_R * 2,
-    CLASSIC_PHOTO_R * 2,
-  );
+  ctx.fillRect(x, y, frame.w, frame.h);
   ctx.restore();
 
-  // 링
+  // 금장 이중 링
   ctx.strokeStyle = rgba(theme.ring, 0.95);
   ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.arc(cx, cy, CLASSIC_PHOTO_R + 8, 0, Math.PI * 2);
+  roundRectPath(ctx, x, y, frame.w, frame.h, radius);
   ctx.stroke();
-  ctx.strokeStyle = rgba(theme.ring, 0.45);
+
+  ctx.strokeStyle = rgba(theme.ring, 0.42);
   ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.arc(cx, cy, CLASSIC_PHOTO_R + 20, 0, Math.PI * 2);
+  const gap = 14;
+  roundRectPath(ctx, x - gap, y - gap, frame.w + gap * 2, frame.h + gap * 2, radius + gap);
   ctx.stroke();
   ctx.restore();
 }
@@ -675,7 +735,18 @@ function renderClassic(ctx: CanvasRenderingContext2D, input: RenderInput): void 
   if (hasName) drawCaptionBlock(ctx, theme);
 
   if (hasPhoto && photo) {
-    drawPhotoCircle(ctx, photo, theme, CARD_W / 2, 540, input.zoom, input.offsetX, input.offsetY);
+    const frame = photoFrameSize('classic', photo);
+    drawPhotoFrame(
+      ctx,
+      photo,
+      theme,
+      frame,
+      CARD_W / 2,
+      CLASSIC_FRAME_CY,
+      input.zoom,
+      input.offsetX,
+      input.offsetY,
+    );
     const messageSizes = [31, 29, 27, 25];
 
     if (hasName) {
@@ -716,17 +787,20 @@ function drawPolaroidCard(
   theme: CardTheme,
   photo: HTMLImageElement,
   caption: string,
+  frame: PhotoFrame,
   zoom: number,
   offsetX: number,
   offsetY: number,
 ): void {
-  const cardW = 560;
-  const pad = 34;
-  const photoSize = cardW - pad * 2;
-  const capH = 92;
-  const cardH = pad + photoSize + capH;
+  const pad = POLAROID_PAD;
+  const cardW = frame.w + pad * 2;
+  const cardH = pad + frame.h + POLAROID_CAP_H;
   const cx = CARD_W / 2;
-  const cy = 198 + cardH / 2;
+  // 카드가 기울어져도 이름 영역을 침범하지 않도록 회전으로 늘어나는 높이를 더해
+  // 남은 구간의 세로 중앙에 놓는다.
+  const rotExt = cardW * Math.abs(Math.sin((-2 * Math.PI) / 180));
+  const top = POLAROID_TOP + Math.max(0, (POLAROID_BOTTOM - POLAROID_TOP - (cardH + rotExt)) / 2);
+  const cy = top + cardH / 2;
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -743,34 +817,34 @@ function drawPolaroidCard(
   ctx.restore();
 
   // 사진
-  const geo = photoGeometry(photo, zoom, POLAROID_PHOTO_R);
-  const px = -photoSize / 2;
+  const geo = photoGeometry(photo, zoom, frame.w, frame.h);
+  const px = -frame.w / 2;
   const py = -cardH / 2 + pad;
   ctx.save();
-  roundRectPath(ctx, px, py, photoSize, photoSize, 2);
+  roundRectPath(ctx, px, py, frame.w, frame.h, 2);
   ctx.clip();
   ctx.drawImage(
     photo,
-    px + photoSize / 2 - geo.dw / 2 + clamp(offsetX, -geo.maxX, geo.maxX),
-    py + photoSize / 2 - geo.dh / 2 + clamp(offsetY, -geo.maxY, geo.maxY),
+    px + frame.w / 2 - geo.dw / 2 + clamp(offsetX, -geo.maxX, geo.maxX),
+    py + frame.h / 2 - geo.dh / 2 + clamp(offsetY, -geo.maxY, geo.maxY),
     geo.dw,
     geo.dh,
   );
-  const sheen = ctx.createLinearGradient(px, py, px + photoSize, py + photoSize);
+  const sheen = ctx.createLinearGradient(px, py, px + frame.w, py + frame.h);
   sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
   sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
   sheen.addColorStop(1, 'rgba(0,0,0,0.08)');
   ctx.fillStyle = sheen;
-  ctx.fillRect(px, py, photoSize, photoSize);
+  ctx.fillRect(px, py, frame.w, frame.h);
   ctx.restore();
 
   // 사진 안쪽 얇은 테두리
   ctx.strokeStyle = 'rgba(120, 95, 65, 0.18)';
   ctx.lineWidth = 1;
-  ctx.strokeRect(px, py, photoSize, photoSize);
+  ctx.strokeRect(px, py, frame.w, frame.h);
 
   // 캡션 (필름 감성)
-  const capY = py + photoSize + 58;
+  const capY = py + frame.h + 58;
   ctx.fillStyle = rgba(theme.paperInk, 0.9);
   ctx.font = `italic 500 32px ${LATIN}`;
   drawTracked(ctx, caption, 0, capY, 1);
@@ -806,7 +880,17 @@ function renderPolaroid(ctx: CanvasRenderingContext2D, input: RenderInput): void
   const messageSizes = [30, 28, 26, 24];
 
   if (photo) {
-    drawPolaroidCard(ctx, theme, photo, 'Christmas 2026', input.zoom, input.offsetX, input.offsetY);
+    const frame = photoFrameSize('polaroid', photo);
+    drawPolaroidCard(
+      ctx,
+      theme,
+      photo,
+      'Christmas 2026',
+      frame,
+      input.zoom,
+      input.offsetX,
+      input.offsetY,
+    );
 
     if (hasName) {
       fitCentered(ctx, name, 906, {

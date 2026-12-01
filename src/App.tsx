@@ -3,8 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import {
   CARD_H,
   CARD_W,
-  CLASSIC_PHOTO_R,
-  POLAROID_PHOTO_R,
+  photoFrameSize,
   photoGeometry,
   renderCard,
 } from './cardRenderer';
@@ -242,7 +241,7 @@ export default function App() {
         });
         setZoom(1);
         setOffset({ x: 0, y: 0 });
-        showToast('사진을 넣었어요. 사진을 끌어 위치를 옮길 수 있어요.');
+        showToast('사진을 넣었어요. 확대하면 끌어서 위치를 옮길 수 있어요.');
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
@@ -297,11 +296,8 @@ export default function App() {
     if (!drag || !photo) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const scale = CARD_W / rect.width;
-    const geo = photoGeometry(
-      photo.img,
-      zoom,
-      theme.layout === 'polaroid' ? POLAROID_PHOTO_R : CLASSIC_PHOTO_R,
-    );
+    const frame = photoFrameSize(theme.layout, photo.img);
+    const geo = photoGeometry(photo.img, zoom, frame.w, frame.h);
     const nextX = clamp(drag.ox + (event.clientX - drag.x) * scale, -geo.maxX, geo.maxX);
     const nextY = clamp(drag.oy + (event.clientY - drag.y) * scale, -geo.maxY, geo.maxY);
     setOffset({ x: nextX, y: nextY });
@@ -548,7 +544,7 @@ export default function App() {
                     <span className="photo-name" title={photo.fileName}>
                       {photo.fileName}
                     </span>
-                    <span className="photo-tip">카드에서 사진을 끌면 위치가 바뀝니다.</span>
+                    <span className="photo-tip">확대하면 카드에서 사진을 끌어 위치를 옮길 수 있어요.</span>
                   </div>
                   <button type="button" className="btn tiny" onClick={removePhoto}>
                     빼기
