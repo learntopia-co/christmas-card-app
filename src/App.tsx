@@ -8,6 +8,7 @@ import {
   renderCard,
 } from './cardRenderer';
 import { THEMES, type ThemeId } from './themes';
+import learntopiaWordmark from './assets/brand/learntopia-wordmark.png';
 
 interface Preset {
   title: string;
@@ -676,9 +677,24 @@ export default function App() {
       </main>
 
       <footer className="site-footer">
-        <span>메리 크리스마스 · Happy Holidays</span>
-        <span className="dot" aria-hidden="true">•</span>
-        <span>모든 이미지는 내 브라우저 안에서만 만들어져요.</span>
+        <div className="site-footer-brand">
+          <img
+            className="site-footer-logo"
+            src={learntopiaWordmark}
+            alt="LEARNTOPIA"
+            width={598}
+            height={64}
+          />
+          <p className="site-footer-copy">2026 LEARNTOPIA All Rights Reserved</p>
+        </div>
+        <span className="site-footer-rule" aria-hidden="true" />
+        <p className="site-footer-note">
+          메리 크리스마스 · Happy Holidays
+          <span className="dot" aria-hidden="true">
+            •
+          </span>
+          모든 이미지는 내 브라우저 안에서만 만들어져요.
+        </p>
       </footer>
 
       {viewerOpen && png && (
